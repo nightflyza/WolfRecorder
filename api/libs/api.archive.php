@@ -365,11 +365,6 @@ class Archive {
             if (!empty($datesTmp)) {
                 //day timeline here
                 $result .= $this->renderDayRecordsAvailTimeline($chunksList, $dayPointer);
-                //optional neural fast objects search
-                if ($this->altCfg['NEURAL_ENABLED']) {
-                    $nobjSearch = new NeuralObjSearch();
-                    $result .= $nobjSearch->renderContainer();
-                }
                 $chunkTime = $this->altCfg['RECORDER_CHUNK_TIME'];
                 foreach ($datesTmp as $eachDate => $chunksCount) {
                     $justDay = date("d", strtotime($eachDate));
@@ -508,11 +503,6 @@ class Archive {
 
         if (cfr('EXPORT')) {
             $result .= wf_Link(Export::URL_ME . '&' . Export::ROUTE_CHANNEL . '=' . $channelId, wf_img('skins/icon_export.png') . ' ' . __('Save record'), false, 'ubButton');
-        }
-
-        if ($this->altCfg['NEURAL_ENABLED']) {
-            $neurSearchUrl = self::URL_ME . '&' . NeuralObjSearch::ROUTE_CHAN_DETECT . '=' . $channelId . '&' . NeuralObjSearch::ROUTE_DATE . '=' . $showDate;
-            $result .= wf_AjaxLink($neurSearchUrl, web_icon_search() . ' ' . __('Objects search'), NeuralObjSearch::AJAX_CONTAINER, false, 'ubButton') . ' ';
         }
         return ($result);
     }
