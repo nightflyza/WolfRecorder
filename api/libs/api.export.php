@@ -778,7 +778,7 @@ class Export {
         $fullDateTo = strtotime($date . $timeTo . ':59');
 
         $allCameraChannels = $this->cameras->getAllCamerasChannels();
-        //TODO: here must be some per user ACL checks
+
         if (isset($allCameraChannels[$channelId])) {
             $cameraId = $allCameraChannels[$channelId];
             if (isset($this->allCamerasData[$cameraId])) {
@@ -968,6 +968,26 @@ class Export {
     }
 
     /**
+     * Keeps recording file name inside current user directory (no path traversal)
+     *
+     * @param string $fileName
+     *
+     * @return string
+     */
+    public static function sanitizeRecordFileName($fileName) {
+        $result = '';
+        if (!empty($fileName)) {
+            //normalize separators, drop any directory components like ../
+            $fileName = str_replace(array('\\', "\0"), '/', $fileName);
+            $fileName = basename($fileName);
+            if (!empty($fileName) and ($fileName != '.') and ($fileName != '..')) {
+                $result = $fileName;
+            }
+        }
+        return ($result);
+    }
+
+    /**
      * Renders recording preview with web-player
      * 
      * @param string $fileName
@@ -992,6 +1012,7 @@ class Export {
 
         if (!empty($fileName)) {
             @$fileName = base64_decode($fileName);
+            $fileName = self::sanitizeRecordFileName($fileName);
             if (!empty($fileName)) {
                 $filePath .= $userRecordingsWeb . $fileName;
             }
@@ -1116,7 +1137,7 @@ class Export {
      */
     public function isMoDetSpaceAvailable($fileNameEnc) {
         $result = false;
-        $fileName = @base64_decode($fileNameEnc);
+        $fileName = self::sanitizeRecordFileName(@base64_decode($fileNameEnc));
         $userRecordingsDir = $this->prepareRecordingsDir();
         if ($fileName) {
             $filePath = $userRecordingsDir . $fileName;
@@ -1433,6 +1454,7 @@ class Export {
      */
     public function deleteRecording($fileName, $userLogin = '') {
         $result = '';
+        $fileName = self::sanitizeRecordFileName($fileName);
         $fileName = ubRouting::filters($fileName, 'mres');
         $sysProc = new SysProc();
         if (empty($userLogin)) {

@@ -101,6 +101,29 @@ class MoDet {
     }
 
     /**
+     * Checks that existing file path resolves under recordings storage root
+     *
+     * @param string $filePath
+     *
+     * @return bool
+     */
+    protected function isSafeRecordsPath($filePath) {
+        $result = false;
+        $recordsBase = $this->hyprSpace->getPathRecords();
+        if (!empty($filePath) and !empty($recordsBase)) {
+            $realBase = realpath($recordsBase);
+            $realFile = realpath($filePath);
+            if ($realBase and $realFile) {
+                $basePrefix = rtrim($realBase, '/') . '/';
+                if (strpos($realFile, $basePrefix) === 0) {
+                    $result = true;
+                }
+            }
+        }
+        return ($result);
+    }
+
+    /**
      * Runs motion detection filtering process
      *
      * @param string $filePathEnc
@@ -114,7 +137,7 @@ class MoDet {
         $threshold = ubRouting::filters($threshold, 'int');
         $timeScale = ubRouting::filters($timeScale, 'int');
         if (!empty($filePath)) {
-            if (file_exists($filePath)) {
+            if (file_exists($filePath) and $this->isSafeRecordsPath($filePath)) {
                 if ($this->process->notRunning()) {
                     $newFilePath = $this->getFilteredFileName($filePath);
                     if ($newFilePath) {
@@ -125,7 +148,7 @@ class MoDet {
                                 if ($threshold and $timeScale) {
                                     $this->cliFF->setMoDetParams($threshold, $timeScale);
                                 }
-                                $command = $this->cliFF->getFFmpegPath() . ' -i ' . $filePath . ' ' . $this->cliFF->getMoDetOpts() . ' ' . $newFilePath;
+                                $command = $this->cliFF->getFFmpegPath() . ' -i ' . escapeshellarg($filePath) . ' ' . $this->cliFF->getMoDetOpts() . ' ' . escapeshellarg($newFilePath);
                                 shell_exec($command);
                                 log_register('MOTION FILTERING `' . $newFilePath . '` FINISHED');
                                 $this->process->stop();
@@ -159,14 +182,14 @@ class MoDet {
     public function runMotionFiltering($fileNameEnc, $threshold = 0, $timeScale = 0) {
         $result = '';
         $userRecordingsDir = $this->getUserRecordingsDir();
-        $fileName = @base64_decode($fileNameEnc);
+        $fileName = Export::sanitizeRecordFileName(@base64_decode($fileNameEnc));
         $threshold = ubRouting::filters($threshold, 'int');
         $timeScale = ubRouting::filters($timeScale, 'int');
-        if (!empty($fileName)) {
+        if (!empty($fileName) and !empty($userRecordingsDir)) {
             $filePath = $userRecordingsDir . $fileName;
             $newFileName = $this->getFilteredFileName($fileName);
             $newFilePath = $userRecordingsDir . $newFileName;
-            if (file_exists($filePath)) {
+            if (file_exists($filePath) and $this->isSafeRecordsPath($filePath)) {
                 if (!file_exists($newFilePath)) {
                     if ($this->process->notRunning()) {
                         if ($newFilePath) {
