@@ -141,7 +141,7 @@ esac
 ASSUME_ALWAYS_YES=yes pkg bootstrap -y
 
 #check is FreeBSD installation clean
-PKG_COUNT=`/usr/sbin/pkg info | /usr/bin/wc -l`
+PKG_COUNT=`/usr/sbin/pkg info | /usr/bin/grep -v FreeBSD | /usr/bin/wc -l`
 if [ $PKG_COUNT -ge 2 ]
 then
 echo "WRinstaller supports setup only for clean FreeBSD distribution. Installation is aborted."
