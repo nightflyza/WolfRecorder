@@ -22,7 +22,7 @@ You really think that you can find something more dangerous?
 
 ## Reporting a Vulnerability
 
-If you think that you discovered a real vulnerability that does not require a logged-in administrator account to be reproduced, you can report it through the project community channels.
+If you think that you discovered a real vulnerability that does not require a logged-in administrator account to be reproduced, , you can report it by emailing info@wolfrecorder.com
 
 **Anyway**
 
