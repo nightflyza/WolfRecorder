@@ -29,6 +29,8 @@ binlog_cache_size               = 16M
 binlog_expire_logs_seconds      = 2592000
 enforce-gtid-consistency        = 1
 gtid-mode                       = ON
+mysqlx                          = OFF
+
 
 # General Behavior
 default_password_lifetime       = 0
