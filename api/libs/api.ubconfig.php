@@ -1,15 +1,36 @@
 <?php
 
-/*
- * Class to speed up loading of base configs
+/**
+ * Basic Ubilling configs abstraction class
  */
-
 class UbillingConfig {
 
-    //stores system configs
+    /**
+     * Contains alter.ini config as key=>value
+     *
+     * @var array
+     */
     protected $alterCfg = array();
+
+    /**
+     * Contains binpaths.ini config as key=>value
+     *
+     * @var array
+     */
     protected $binpathsCfg = array();
+
+    /**
+     * Contains photostorage.ini config as key=>value
+     *
+     * @var array
+     */
     protected $photoCfg = array();
+
+    /**
+     * Contains ymaps.ini config as key=>value
+     *
+     * @var array
+     */
     protected $ymapsCfg = array();
 
     public function __construct() {
@@ -18,16 +39,16 @@ class UbillingConfig {
     }
 
     /**
-     * loads system wide alter.ini to private alterCfg prop
+     * Preloads system wide alter.ini to private alterCfg prop
      * 
      * @return void
      */
     protected function loadAlter() {
-        $this->alterCfg = rcms_parse_ini_file(CONFIG_PATH . 'alter.ini');
+        $this->alterCfg = parse_ini_file(CONFIG_PATH . 'alter.ini');
     }
 
     /**
-     * getter of private alterCfg prop
+     * Getter of private alterCfg property. Contains system alter.ini config as key=>value
      * 
      * @return array
      */
@@ -36,25 +57,38 @@ class UbillingConfig {
     }
 
     /**
-     * getter some parameter from alterCfg
+     * Parameter getter for alterCfg config keys
+     * 
+     * Returns from alter config keys or FALSE if parameter not defined
+     * May return $retValIfParamEmptyOrNotExists value, instead of searched $param
+     * if searched $param is FALSE (but NOT NULL) or not defined
      *
-     * @return string parametr from alter.ini or FALSE if parameter not defined
+     * @param mixed $param
+     * @param mixed $retValIfParamEmptyOrNotExists
+     *
+     * @return mixed
      */
-    public function getAlterParam($param = false) {
-        return ($param and isset($this->alterCfg[$param])) ? $this->alterCfg[$param] : false;
+    public function getAlterParam($param = false, $retValIfParamEmptyOrNotExists = null) {
+        $alterParam = ($param and isset($this->alterCfg[$param])) ? $this->alterCfg[$param] : false;
+
+        if ($alterParam === false and ! is_null($retValIfParamEmptyOrNotExists)) {
+            $alterParam = $retValIfParamEmptyOrNotExists;
+        }
+
+        return ($alterParam);
     }
 
     /**
-     * loads system wide billing.ini to private alterCfg prop
+     * Preloads system wide binpaths.ini to private binpathsCfg property
      * 
      * @return void
      */
     protected function loadBinpaths() {
-        $this->binpathsCfg = rcms_parse_ini_file(CONFIG_PATH . 'binpaths.ini');
+        $this->binpathsCfg = parse_ini_file(CONFIG_PATH . 'binpaths.ini');
     }
 
     /**
-     * getter of private binpathsCfg prop
+     * Getter of private binpathsCfg property. Contains system binpaths.ini config as key=>value
      * 
      * @return array
      */
@@ -63,16 +97,16 @@ class UbillingConfig {
     }
 
     /**
-     * loads system ymaps.ini to private ymapsCfg prop
+     * Preloads system wide ymaps.ini to private ymapsCfg property
      * 
      * @return void
      */
     protected function loadYmaps() {
-        $this->ymapsCfg = rcms_parse_ini_file(CONFIG_PATH . "ymaps.ini");
+        $this->ymapsCfg = parse_ini_file(CONFIG_PATH . 'ymaps.ini');
     }
 
     /**
-     * getter of private ymapsCfg prop
+     * Getter of private ymapsCfg property. Contains system ymaps.ini config as key=>value
      * 
      * @return array
      */
@@ -89,7 +123,7 @@ class UbillingConfig {
      * @return void
      */
     protected function loadPhoto() {
-        $this->photoCfg = rcms_parse_ini_file(CONFIG_PATH . "photostorage.ini");
+        $this->photoCfg = parse_ini_file(CONFIG_PATH . 'photostorage.ini');
     }
 
     /**
@@ -108,4 +142,3 @@ class UbillingConfig {
 
 
 $ubillingConfig = new UbillingConfig();
-?>
