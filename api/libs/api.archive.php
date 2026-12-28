@@ -74,6 +74,13 @@ class Archive {
     protected $acl = '';
 
     /**
+     * Hide disabled cameras channel previews?
+     *
+     * @var bool
+     */
+    protected $hideDisabledFlag = false;
+
+    /**
      * other predefined stuff like routes
      */
     const PLAYLIST_MASK = '_playlist.txt';
@@ -81,6 +88,7 @@ class Archive {
     const ROUTE_VIEW = 'viewchannel';
     const ROUTE_SHOWDATE = 'renderdatearchive';
     const ROUTE_TIMESEGMENT = 'tseg';
+    const OPTION_HIDE_DISABLED = 'HIDE_DISABLED_CAMERAS';
 
     public function __construct() {
         $this->initMessages();
@@ -111,6 +119,11 @@ class Archive {
     protected function setOptions() {
         $this->ffmpgPath = $this->binPaths['FFMPG_PATH'];
         $this->chunkTime = $this->altCfg['RECORDER_CHUNK_TIME'];
+        if (isset($this->altCfg[self::OPTION_HIDE_DISABLED])) {
+            if ($this->altCfg[self::OPTION_HIDE_DISABLED]) {
+                $this->hideDisabledFlag = true;
+            }
+        }
     }
 
     /**
@@ -163,49 +176,71 @@ class Archive {
             if (!empty($allStotagesData)) {
                 if (!empty($this->allCamerasData)) {
                     $screenshots = new ChanShots();
-                    $result .= wf_tag('div', false, 'cameraslist');
+                    $previews = '';
+                    $shownCount = 0;
                     foreach ($this->allCamerasData as $io => $each) {
                         $eachCamId = $each['CAMERA']['id'];
                         if ($this->acl->isMyCamera($eachCamId)) {
-                            $eachCamDesc = $each['CAMERA']['comment'];
-                            $eachCamChannel = $each['CAMERA']['channel'];
-                            $eachCamUrl = self::URL_ME . '&' . self::ROUTE_VIEW . '=' . $eachCamChannel;
-                            $camPreview = '';
-                            $chanShot = $screenshots->getChannelScreenShot($eachCamChannel);
-                            if (empty($chanShot)) {
-                                $chanShot = $screenshots::ERR_NOSIG;
-                            } else {
-                                $chanshotValid = $screenshots->isChannelScreenshotValid($chanShot);
-                                if (!$chanshotValid) {
-                                    $chanShot = $screenshots::ERR_CORRUPT;
-                                } else {
-                                    //replacing chanshot url with base64 encoded image
-                                    $embedData = $screenshots->getLastCheckedShot();
-                                    if (!empty($embedData)) {
-                                        $chanShot = $embedData;
-                                    }
+                            $showChannel = true;
+                            if ($this->hideDisabledFlag) {
+                                if (!$each['CAMERA']['active']) {
+                                    $showChannel = false;
                                 }
                             }
+                            if ($showChannel) {
+                                $shownCount++;
+                                $eachCamDesc = $each['CAMERA']['comment'];
+                                $eachCamChannel = $each['CAMERA']['channel'];
+                                $eachCamUrl = self::URL_ME . '&' . self::ROUTE_VIEW . '=' . $eachCamChannel;
+                                $camPreview = '';
+                                $chanShot = $screenshots->getChannelScreenShot($eachCamChannel);
+                                if (empty($chanShot)) {
+                                    $chanShot = $screenshots::ERR_NOSIG;
+                                } else {
+                                    $chanshotValid = $screenshots->isChannelScreenshotValid($chanShot);
+                                    if (!$chanshotValid) {
+                                        $chanShot = $screenshots::ERR_CORRUPT;
+                                    } else {
+                                        //replacing chanshot url with base64 encoded image
+                                        $embedData = $screenshots->getLastCheckedShot();
+                                        if (!empty($embedData)) {
+                                            $chanShot = $embedData;
+                                        }
+                                    }
+                                }
 
-                            if (!$each['CAMERA']['active']) {
-                                $chanShot = $screenshots::ERR_DISABLD;
+                                if (!$each['CAMERA']['active']) {
+                                    $chanShot = $screenshots::ERR_DISABLD;
+                                }
+
+                                $camPreview = wf_img($chanShot, $eachCamDesc);
+                                $cameraQsString = $eachCamDesc;
+                                if (!empty($eachCamDesc)) {
+                                    $cameraQsString .= zb_TranslitString($eachCamDesc);
+                                }
+                                $containerId = 'wrcamcont_' . $cameraQsString;
+
+                                $previews .= wf_tag('div', false, '', 'id="' . $containerId . '"');
+                                $camInfo = wf_tag('div', false, 'camera-info') . $eachCamDesc . wf_tag('div', true);
+                                $previews .= wf_Link($eachCamUrl, $camPreview . $camInfo, false, 'camera-item');
+                                $previews .= wf_tag('div', true);
                             }
-
-                            $camPreview = wf_img($chanShot, $eachCamDesc);
-                            $cameraQsString = $eachCamDesc;
-                            if (!empty($eachCamDesc)) {
-                                $cameraQsString .= zb_TranslitString($eachCamDesc);
-                            }
-                            $containerId = 'wrcamcont_' . $cameraQsString;
-
-                            $result .= wf_tag('div', false, '', 'id="' . $containerId . '"');
-                            $camInfo = wf_tag('div', false, 'camera-info') . $eachCamDesc . wf_tag('div', true);
-                            $result .= wf_Link($eachCamUrl, $camPreview . $camInfo, false, 'camera-item');
-                            $result .= wf_tag('div', true);
                         }
                     }
-                    $result .= wf_tag('div', true);
-                    $result .= wf_AjaxContainer('wrqsstatus', '', '');
+                    $nothingToShow = false;
+                    if ($this->hideDisabledFlag) {
+                        if ($shownCount == 0) {
+                            $nothingToShow = true;
+                        }
+                    }
+                    if ($nothingToShow) {
+                        $result .= $this->messages->getStyledMessage(__('Cameras') . ': ' . __('Nothing to show'), 'warning');
+                    } else {
+                        $result .= wf_tag('div', false, 'cameraslist');
+                        $result .= $previews;
+                        $result .= wf_tag('div', true);
+                        $result .= wf_AjaxContainer('wrqsstatus', '', '');
+                    }
                 } else {
                     $result .= $this->messages->getStyledMessage(__('Cameras') . ': ' . __('Nothing to show'), 'warning');
                 }
@@ -266,6 +301,9 @@ class Archive {
 
     /**
      * Renders recordings availability due some day of month
+     * 
+     * @param array $chunksList
+     * @param string $date
      * 
      * @return string
      */

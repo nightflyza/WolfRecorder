@@ -339,3 +339,4 @@ $lang['def']['Page load indicator'] = 'Indicador de carregamento da página';
 $lang['def']['Keep user logged in by default'] = 'Manter o usuário conectado por padrão';
 $lang['def']['Show stay logged in checkbox in login form'] = 'Mostrar checkbox de manter conectado no formulário de login';
 $lang['def']['Do not redirect after logging in'] = 'Não redirecionar após o login';
+$lang['def']['Hide disabled cameras'] = 'Ocultar câmeras desativadas';

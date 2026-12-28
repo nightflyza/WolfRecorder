@@ -241,3 +241,4 @@ $lang['def']['right to access all cameras'] = 'Dreptul de a accesa toate camerel
 $lang['def']['Operator'] = 'Operator';
 $lang['def']['Result'] = 'Rezultat';
 $lang['def'][''] = '';
+$lang['def']['Hide disabled cameras'] = 'Ascunde camerele dezactivate';

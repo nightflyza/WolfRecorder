@@ -46,6 +46,12 @@ LABEL="Software downloads section"
 TYPE="CHECKBOX"
 DEFAULT="1"
 
+[hide_disabled_cams]
+OPTION="HIDE_DISABLED_CAMERAS"
+LABEL="Hide disabled cameras"
+TYPE="CHECKBOX"
+DEFAULT="0"
+
 [channel_shots_embed]
 OPTION=CHANSHOTS_EMBED
 LABEL="Embed channel screenshots into page body"

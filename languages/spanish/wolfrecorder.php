@@ -356,3 +356,4 @@ $lang['def']['Unable to communicate with apps server'] = 'No se puede comunicar 
 $lang['def']['Unable to get applications list from server'] = 'No se puede obtener la lista de aplicaciones del servidor';
 $lang['def']['Playlist of your cameras'] = 'Lista de reproduccion de tus camaras';
 $lang['def']['s']='s';
+$lang['def']['Hide disabled cameras'] = 'Ocultar camaras desactivadas';

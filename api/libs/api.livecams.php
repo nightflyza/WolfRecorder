@@ -118,6 +118,13 @@ class LiveCams {
     protected $wallFlag = false;
 
     /**
+     * Hide disabled cameras channel previews?
+     *
+     * @var bool
+     */
+    protected $hideDisabledFlag = false;
+
+    /**
      * other predefined stuff like routes
      */
     const PID_PREFIX = 'LIVE_';
@@ -139,6 +146,7 @@ class LiveCams {
 
     const WRAPPER = '/bin/wrapi';
     const OPTION_WALL = 'LIVE_WALL';
+    const OPTION_HIDE_DISABLED = 'HIDE_DISABLED_CAMERAS';
 
     public function __construct() {
         $this->initMessages();
@@ -198,6 +206,11 @@ class LiveCams {
                 $this->wallFlag = true;
             }
         }
+        if (isset($this->altCfg[self::OPTION_HIDE_DISABLED])) {
+            if ($this->altCfg[self::OPTION_HIDE_DISABLED]) {
+                $this->hideDisabledFlag = true;
+            }
+        }
     }
 
     /**
@@ -247,46 +260,68 @@ class LiveCams {
         $result = '';
         if ($this->acl->haveCamsAssigned()) {
             if (!empty($this->allCamerasData)) {
-                $result .= wf_tag('div');
+                $previews = '';
+                $shownCount = 0;
                 foreach ($this->allCamerasData as $eachCameraId => $eachCameraData) {
                     if ($this->acl->isMyCamera($eachCameraId)) {
-                        $cameraChannel = $eachCameraData['CAMERA']['channel'];
-                        $channelScreenshot = $this->chanshots->getChannelScreenShot($cameraChannel);
-                        $cameraLabel = $this->cameras->getCameraComment($cameraChannel);
-                        $cameraQsString = $cameraLabel;
-                        if (!empty($cameraLabel)) {
-                            $cameraQsString .= zb_TranslitString($cameraQsString);
-                        }
-                        $containerId = ' id="' . self::CAM_CONT_ID . $cameraQsString . '" ';
-                        if (empty($channelScreenshot)) {
-                            $channelScreenshot = $this->chanshots::ERR_NOSIG;
-                        } else {
-                            $chanshotValid = $this->chanshots->isChannelScreenshotValid($channelScreenshot);
-                            if (!$chanshotValid) {
-                                $channelScreenshot = $this->chanshots::ERR_CORRUPT;
-                            } else {
-                                //replacing chanshot url with base64 encoded image
-                                $embedData = $this->chanshots->getLastCheckedShot();
-                                if (!empty($embedData)) {
-                                    $channelScreenshot = $embedData;
-                                }
+                        $showChannel = true;
+                        if ($this->hideDisabledFlag) {
+                            if (!$eachCameraData['CAMERA']['active']) {
+                                $showChannel = false;
                             }
                         }
+                        if ($showChannel) {
+                            $shownCount++;
+                            $cameraChannel = $eachCameraData['CAMERA']['channel'];
+                            $channelScreenshot = $this->chanshots->getChannelScreenShot($cameraChannel);
+                            $cameraLabel = $this->cameras->getCameraComment($cameraChannel);
+                            $cameraQsString = $cameraLabel;
+                            if (!empty($cameraLabel)) {
+                                $cameraQsString .= zb_TranslitString($cameraQsString);
+                            }
+                            $containerId = ' id="' . self::CAM_CONT_ID . $cameraQsString . '" ';
+                            if (empty($channelScreenshot)) {
+                                $channelScreenshot = $this->chanshots::ERR_NOSIG;
+                            } else {
+                                $chanshotValid = $this->chanshots->isChannelScreenshotValid($channelScreenshot);
+                                if (!$chanshotValid) {
+                                    $channelScreenshot = $this->chanshots::ERR_CORRUPT;
+                                } else {
+                                    //replacing chanshot url with base64 encoded image
+                                    $embedData = $this->chanshots->getLastCheckedShot();
+                                    if (!empty($embedData)) {
+                                        $channelScreenshot = $embedData;
+                                    }
+                                }
+                            }
 
-                        if (!$eachCameraData['CAMERA']['active']) {
-                            $channelScreenshot = $this->chanshots::ERR_DISABLD;
+                            if (!$eachCameraData['CAMERA']['active']) {
+                                $channelScreenshot = $this->chanshots::ERR_DISABLD;
+                            }
+
+                            $previews .= wf_tag('div', false, 'camerapreview', $containerId);
+                            $channelUrl = self::URL_ME . '&' . self::ROUTE_VIEW . '=' . $cameraChannel;
+                            $channelImage = wf_img($channelScreenshot, $cameraLabel, 'width: 480px; height: 270px;  object-fit: cover;');
+                            $channelLink = wf_Link($channelUrl, $channelImage);
+                            $previews .= $channelLink;
+                            $previews .= wf_tag('div', true);
                         }
-
-                        $result .= wf_tag('div', false, 'camerapreview', $containerId);
-                        $channelUrl = self::URL_ME . '&' . self::ROUTE_VIEW . '=' . $cameraChannel;
-                        $channelImage = wf_img($channelScreenshot, $cameraLabel, 'width: 480px; height: 270px;  object-fit: cover;');
-                        $channelLink = wf_Link($channelUrl, $channelImage);
-                        $result .= $channelLink;
-                        $result .= wf_tag('div', true);
                     }
                 }
-                $result .= wf_tag('div', true);
-                $result .= wf_AjaxContainer('wrqsstatus', '', '');
+                $nothingToShow = false;
+                if ($this->hideDisabledFlag) {
+                    if ($shownCount == 0) {
+                        $nothingToShow = true;
+                    }
+                }
+                if ($nothingToShow) {
+                    $result .= $this->messages->getStyledMessage(__('Nothing to show'), 'warning');
+                } else {
+                    $result .= wf_tag('div');
+                    $result .= $previews;
+                    $result .= wf_tag('div', true);
+                    $result .= wf_AjaxContainer('wrqsstatus', '', '');
+                }
             } else {
                 $result .= $this->messages->getStyledMessage(__('Nothing to show'), 'warning');
             }
@@ -347,59 +382,81 @@ class LiveCams {
         $result = '';
         if ($this->acl->haveCamsAssigned()) {
             if (!empty($this->allCamerasData)) {
-                $result .= wf_tag('div');
+                $previews = '';
+                $shownCount = 0;
                 foreach ($this->allCamerasData as $eachCameraId => $eachCameraData) {
                     if ($this->acl->isMyCamera($eachCameraId)) {
-                        $viewableFlag = true;
-                        $cameraChannel = $eachCameraData['CAMERA']['channel'];
-                        $cameraId = $eachCameraData['CAMERA']['id'];
-                        $channelScreenshot = $this->chanshots->getChannelScreenShot($cameraChannel);
-                        $cameraLabel = $this->cameras->getCameraComment($cameraChannel);
-                        $cameraQsString = $cameraLabel;
-                        if (!empty($cameraLabel)) {
-                            $cameraQsString .= zb_TranslitString($cameraQsString);
-                        }
-                        $containerId = ' id="' . self::CAM_CONT_ID . $cameraQsString . '" ';
-                        if (empty($channelScreenshot)) {
-                            $channelScreenshot = $this->chanshots::ERR_NOSIG;
-                            $viewableFlag = false;
-                        }
-
-                        if (!$eachCameraData['CAMERA']['active']) {
-                            $channelScreenshot = $this->chanshots::ERR_DISABLD;
-                            $viewableFlag = false;
-                        }
-                        $result .= wf_tag('div', false, 'cameralivewall', $containerId);
-                        if ($viewableFlag) {
-                            $streamUrl = $this->getSubStreamUrl($cameraChannel);
-                            if ($streamUrl) {
-                                //seems live stream now live
-                                $playerId = 'lqplayer_' . $cameraChannel;
-                                $player = new Player('350px', true);
-                                $player->setPlayerLib('lq7');
-                                $result .= $player->renderLivePlayer($streamUrl, $playerId);
-                                $result .= $this->renderSubKeepAliveCallback($cameraId);
-                            } else {
-                                /**
-                                 * У твоїх очах був цілий світ
-                                 * У твоїх очах тепер пустота
-                                 * У твоїх очах була неба синь
-                                 * А тепер лише моря печаль
-                                 */
-                                $viewableFlag = false;
-                                $result .= wf_img('skins/error.gif', $cameraLabel, 'width: 320px; height: 200px; object-fit: cover;');
+                        $showChannel = true;
+                        if ($this->hideDisabledFlag) {
+                            if (!$eachCameraData['CAMERA']['active']) {
+                                $showChannel = false;
                             }
-                        } else {
-                            $channelUrl = self::URL_ME . '&' . self::ROUTE_VIEW . '=' . $cameraChannel;
-                            $channelImage = wf_img($channelScreenshot, $cameraLabel, 'width: 320px; height: 200px; object-fit: cover;');
-                            $channelLink = wf_Link($channelUrl, $channelImage);
-                            $result .= $channelLink;
                         }
-                        $result .= wf_tag('div', true);
+                        if ($showChannel) {
+                            $shownCount++;
+                            $viewableFlag = true;
+                            $cameraChannel = $eachCameraData['CAMERA']['channel'];
+                            $cameraId = $eachCameraData['CAMERA']['id'];
+                            $channelScreenshot = $this->chanshots->getChannelScreenShot($cameraChannel);
+                            $cameraLabel = $this->cameras->getCameraComment($cameraChannel);
+                            $cameraQsString = $cameraLabel;
+                            if (!empty($cameraLabel)) {
+                                $cameraQsString .= zb_TranslitString($cameraQsString);
+                            }
+                            $containerId = ' id="' . self::CAM_CONT_ID . $cameraQsString . '" ';
+                            if (empty($channelScreenshot)) {
+                                $channelScreenshot = $this->chanshots::ERR_NOSIG;
+                                $viewableFlag = false;
+                            }
+
+                            if (!$eachCameraData['CAMERA']['active']) {
+                                $channelScreenshot = $this->chanshots::ERR_DISABLD;
+                                $viewableFlag = false;
+                            }
+                            $previews .= wf_tag('div', false, 'cameralivewall', $containerId);
+                            if ($viewableFlag) {
+                                $streamUrl = $this->getSubStreamUrl($cameraChannel);
+                                if ($streamUrl) {
+                                    //seems live stream now live
+                                    $playerId = 'lqplayer_' . $cameraChannel;
+                                    $player = new Player('350px', true);
+                                    $player->setPlayerLib('lq7');
+                                    $previews .= $player->renderLivePlayer($streamUrl, $playerId);
+                                    $previews .= $this->renderSubKeepAliveCallback($cameraId);
+                                } else {
+                                    /**
+                                     * У твоїх очах був цілий світ
+                                     * У твоїх очах тепер пустота
+                                     * У твоїх очах була неба синь
+                                     * А тепер лише моря печаль
+                                     */
+                                    $viewableFlag = false;
+                                    $previews .= wf_img('skins/error.gif', $cameraLabel, 'width: 320px; height: 200px; object-fit: cover;');
+                                }
+                            } else {
+                                $channelUrl = self::URL_ME . '&' . self::ROUTE_VIEW . '=' . $cameraChannel;
+                                $channelImage = wf_img($channelScreenshot, $cameraLabel, 'width: 320px; height: 200px; object-fit: cover;');
+                                $channelLink = wf_Link($channelUrl, $channelImage);
+                                $previews .= $channelLink;
+                            }
+                            $previews .= wf_tag('div', true);
+                        }
                     }
                 }
-                $result .= wf_tag('div', true);
-                $result .= wf_AjaxContainer('wrqsstatus', '', '');
+                $nothingToShow = false;
+                if ($this->hideDisabledFlag) {
+                    if ($shownCount == 0) {
+                        $nothingToShow = true;
+                    }
+                }
+                if ($nothingToShow) {
+                    $result .= $this->messages->getStyledMessage(__('Nothing to show'), 'warning');
+                } else {
+                    $result .= wf_tag('div');
+                    $result .= $previews;
+                    $result .= wf_tag('div', true);
+                    $result .= wf_AjaxContainer('wrqsstatus', '', '');
+                }
             } else {
                 $result .= $this->messages->getStyledMessage(__('Nothing to show'), 'warning');
             }
