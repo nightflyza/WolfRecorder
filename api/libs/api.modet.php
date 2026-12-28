@@ -177,7 +177,7 @@ class MoDet {
      * @param int $threshold
      * @param int $timeScale
      * 
-     * @return void
+     * @return void|string error message
      */
     public function runMotionFiltering($fileNameEnc, $threshold = 0, $timeScale = 0) {
         $result = '';
